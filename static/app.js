@@ -204,10 +204,14 @@ async function cargarVoces() {
 }
 
 async function subirVoz(archivo, nombre, transcripcion) {
+  if (!$("consentimiento-voz").checked) {
+    throw new Error("marca la casilla de consentimiento antes de guardar la voz.");
+  }
   const datos = new FormData();
   datos.append("audio", archivo);
   datos.append("nombre", nombre);
   datos.append("transcripcion", transcripcion || "");
+  datos.append("consentimiento", "true");
   const voz = await api("/api/voces", { method: "POST", body: datos });
   estado.vozSeleccionada = voz.id;
   await cargarVoces();
