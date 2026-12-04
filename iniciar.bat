@@ -32,13 +32,15 @@ if errorlevel 1 (
 )
 
 REM ---------- 3. llama.cpp ----------
+REM Se usa choice y no set /p: dentro de un bloque if, la variable leida con
+REM set /p se expande antes de que el usuario conteste y la respuesta se perdia.
 where llama-tts >nul 2>&1
 if errorlevel 1 (
     echo.
     echo  [!] No se encuentra llama-tts. Se necesita llama.cpp b10500 o superior.
     echo.
-    set /p RESP="     Instalarlo ahora con winget? [S/N] "
-    if /i "%RESP%"=="S" (
+    choice /c SN /n /m "     Instalarlo ahora con winget? [S/N] "
+    if not errorlevel 2 (
         winget install --id ggml.llamacpp --accept-source-agreements --accept-package-agreements
         echo.
         echo  [!] Cierra esta ventana y vuelve a ejecutar iniciar.bat
@@ -54,8 +56,8 @@ if errorlevel 1 (
     echo.
     echo  [!] Faltan los modelos .gguf ^(unos 1,5 GB^). Se descargan una sola vez.
     echo.
-    set /p RESP="     Descargarlos ahora? [S/N] "
-    if /i "%RESP%"=="S" (
+    choice /c SN /n /m "     Descargarlos ahora? [S/N] "
+    if not errorlevel 2 (
         python descargar_modelo.py
         if errorlevel 1 (
             echo  [X] La descarga no termino. Puedes reintentarla: los archivos se reanudan.

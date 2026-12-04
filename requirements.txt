@@ -1,3 +1,6 @@
-fastapi>=0.115
-uvicorn>=0.30
-python-multipart>=0.0.9
+# Versiones fijadas y probadas juntas. Para actualizar: cambia el número,
+# reinstala y ejecuta `python -m pytest`.
+fastapi==0.165.1
+starlette==1.10.0
+uvicorn==0.55.0
+python-multipart==0.0.34

@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 import descargar_modelo
@@ -82,6 +82,15 @@ CONFIG_POR_DEFECTO: dict[str, Any] = {
     "chars_por_bloque": 280,
     "pausa_ms": 150,         # silencio insertado entre bloques
 }
+
+# Rutas a ejecutables y modelos: solo se cambian editando config.json a mano.
+# Si la API las aceptara, cualquiera con acceso al servidor podría hacer que
+# ejecute el programa que quiera.
+CLAVES_SOLO_ARCHIVO = {"binario", "modelo", "mmproj"}
+
+# Nombres de host con los que se puede llegar al servidor. Bloquea ataques de
+# DNS rebinding (una web externa que apunta su dominio a 127.0.0.1).
+HOSTS_PERMITIDOS = {"127.0.0.1", "localhost", "[::1]"}
 
 
 # ---------------------------------------------------------------------------
@@ -465,6 +474,35 @@ def ejecutar_sintesis(tarea: Tarea, cfg: dict[str, Any], bloques: list[str],
 app = FastAPI(title="Clonador de voz local")
 
 
+def _nombre_host(valor: str) -> str:
+    """'localhost:8080' -> 'localhost'; '[::1]:8080' -> '[::1]'."""
+    valor = valor.strip().lower()
+    if valor.startswith("["):
+        return valor.split("]")[0] + "]"
+    return valor.split(":")[0]
+
+
+def _origen_local(origen: str) -> bool:
+    if "://" not in origen:
+        return False
+    return _nombre_host(origen.split("://", 1)[1].split("/")[0]) in HOSTS_PERMITIDOS
+
+
+@app.middleware("http")
+async def solo_local(request: Request, call_next):
+    """Rechaza peticiones que no vienen de esta misma máquina y navegador.
+
+    - Host distinto de localhost/127.0.0.1: posible DNS rebinding.
+    - Origin de otra web: una página externa intentando usar la API (CSRF).
+    """
+    if _nombre_host(request.headers.get("host", "")) not in HOSTS_PERMITIDOS:
+        return JSONResponse({"detail": "Host no permitido."}, status_code=403)
+    origen = request.headers.get("origin")
+    if origen and not _origen_local(origen):
+        return JSONResponse({"detail": "Origen no permitido."}, status_code=403)
+    return await call_next(request)
+
+
 @app.get("/")
 def raiz() -> FileResponse:
     return FileResponse(DIR_ESTATICO / "index.html")
@@ -502,7 +540,7 @@ def obtener_config() -> dict[str, Any]:
 async def actualizar_config(datos: dict[str, Any]) -> dict[str, Any]:
     cfg = cargar_config()
     for clave, valor in datos.items():
-        if clave in CONFIG_POR_DEFECTO:
+        if clave in CONFIG_POR_DEFECTO and clave not in CLAVES_SOLO_ARCHIVO:
             cfg[clave] = valor
     guardar_config(cfg)
     _cache.clear()
@@ -607,7 +645,11 @@ def api_listar_voces() -> list[dict[str, Any]]:
 
 @app.post("/api/voces")
 async def crear_voz(audio: UploadFile = File(...), nombre: str = Form(...),
-                    transcripcion: str = Form("")) -> dict[str, Any]:
+                    transcripcion: str = Form(""),
+                    consentimiento: str = Form("")) -> dict[str, Any]:
+    if consentimiento.lower() not in ("true", "1", "si", "sí"):
+        raise HTTPException(400, "Confirma que la voz es tuya o que tienes el "
+                                 "consentimiento explícito de esa persona.")
     id_voz = uuid.uuid4().hex[:12]
     carpeta = DIR_VOCES / id_voz
     carpeta.mkdir(parents=True)
@@ -630,6 +672,7 @@ async def crear_voz(audio: UploadFile = File(...), nombre: str = Form(...),
         "nombre": nombre.strip() or "Voz sin nombre",
         "transcripcion": transcripcion.strip(),
         "creada": datetime.now().isoformat(timespec="seconds"),
+        "consentimiento_confirmado": True,
     }, indent=2, ensure_ascii=False), "utf-8")
     return meta_voz(carpeta) or {}
 

@@ -261,6 +261,10 @@ Clonar-voz/
 `modelo` y `mmproj` si quieres apuntar a otra instalación de llama.cpp o a otra
 cuantización. Vacío = autodetección.
 
+> 🔒 Estas tres rutas **solo se cambian editando `config.json` a mano**. La API
+> las ignora a propósito: si se pudieran cambiar por HTTP, cualquiera con acceso
+> al servidor podría hacer que ejecute el programa que quisiera.
+
 ---
 
 ## 🔌 API
@@ -284,6 +288,26 @@ curl -X POST http://127.0.0.1:8080/api/generar \
   -H "Content-Type: application/json" \
   -d '{"texto":"Hola mundo","idioma":"es","dispositivo":"auto"}'
 ```
+
+---
+
+### Seguridad de la API
+
+- Solo escucha en `127.0.0.1`. **No la expongas a la red** (no cambies el host a
+  `0.0.0.0` ni abras el puerto en el router): no tiene usuarios ni contraseña.
+- Rechaza peticiones cuyo `Host` no sea `localhost`/`127.0.0.1` (protección
+  contra DNS rebinding) y las que llegan con un `Origin` de otra web (CSRF).
+
+---
+
+## 🧪 Pruebas
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+No necesitan llama.cpp ni el modelo.
 
 ---
 
@@ -320,6 +344,10 @@ La app busca sola el siguiente libre. Míralo en la consola al arrancar.
 Clonar la voz de una persona sin su permiso es **ilegal en muchos países** y, en
 cualquier caso, un abuso. Usa solo voces propias o con consentimiento explícito.
 No la uses para suplantar identidades, engañar ni acosar.
+
+Para guardar una voz en la biblioteca hay que marcar una casilla confirmando que
+la voz es propia o que se cuenta con el consentimiento de esa persona; queda
+anotado en el `voz.json` de cada voz.
 
 ---
 
