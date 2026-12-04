@@ -22,6 +22,7 @@ import threading
 import time
 import uuid
 import wave
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -822,5 +823,10 @@ if __name__ == "__main__":
         print("\n  [!] Faltan los modelos .gguf en la carpeta 'modelo'.")
         print("      Puedes descargarlos desde la propia web, o con:")
         print("      python descargar_modelo.py")
-    print(f"\n  Clonador de voz local  ->  http://127.0.0.1:{puerto}\n")
+    url = f"http://127.0.0.1:{puerto}"
+    print(f"\n  Clonador de voz local  ->  {url}\n")
+    # El navegador se abre aquí, con el puerto real: si 8080 está ocupado por
+    # otro programa, abrir siempre 8080 llevaba a una página que no es esta.
+    if os.environ.get("SIN_NAVEGADOR") != "1":
+        threading.Timer(1.5, webbrowser.open, args=(url,)).start()
     uvicorn.run(app, host="127.0.0.1", port=puerto, log_level="warning")

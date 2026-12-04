@@ -119,7 +119,9 @@ chmod +x iniciar.sh && ./iniciar.sh
 ```
 
 El lanzador instala las dependencias de Python, comprueba llama.cpp y te ofrece
-descargar el modelo. Cuando termine, abre <http://127.0.0.1:8080>.
+descargar el modelo. Cuando termine, el navegador se abre solo en
+<http://127.0.0.1:8080> (o en el siguiente puerto libre si el 8080 está ocupado).
+Para no abrirlo, define `SIN_NAVEGADOR=1`; para otro puerto, `PUERTO=8091`.
 
 ### Paso 6 — Descargar el modelo
 

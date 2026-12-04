@@ -72,7 +72,6 @@ if errorlevel 1 (
 REM ---------- 5. Arrancar ----------
 echo.
 echo  [*] Arrancando el servidor...
-start "" http://127.0.0.1:8080
 python app.py
 
 echo.

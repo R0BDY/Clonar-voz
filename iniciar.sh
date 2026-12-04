@@ -46,6 +46,4 @@ fi
 # ---------- Arrancar ----------
 echo
 echo "  [*] Arrancando el servidor..."
-( sleep 2; (command -v xdg-open >/dev/null && xdg-open http://127.0.0.1:8080) \
-  || (command -v open >/dev/null && open http://127.0.0.1:8080) || true ) &
 exec "$PY" app.py
